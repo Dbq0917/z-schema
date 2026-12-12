@@ -13,8 +13,77 @@ import { shouldSkipValidate } from './shared.js';
 // A divisor with at most 20 binary digits after the point is an integer once scaled by this.
 const BINARY_FRACTION_SCALE = 2 ** 20;
 
+interface DecimalScale {
+  readonly factor: number;
+  readonly scaledDivisor: number;
+}
+
+const decimalScaleCache = new Map<number, DecimalScale | null>();
+
+function decimalPlaces(text: string): number {
+  const exponentIndex = text.indexOf('e');
+  const exponent = exponentIndex === -1 ? 0 : Number(text.slice(exponentIndex + 1));
+  const mantissa = exponentIndex === -1 ? text : text.slice(0, exponentIndex);
+  const dotIndex = mantissa.indexOf('.');
+  const fractionDigits = dotIndex === -1 ? 0 : mantissa.length - dotIndex - 1;
+  return fractionDigits - exponent;
+}
+
+function getDecimalScale(multipleOf: number): DecimalScale | null {
+  if (decimalScaleCache.has(multipleOf)) {
+    return decimalScaleCache.get(multipleOf) ?? null;
+  }
+
+  let scale: DecimalScale | null = null;
+  const places = decimalPlaces(multipleOf.toString());
+  if (places > 0 && places <= 12) {
+    const factor = 10 ** places;
+    const scaledDivisor = Math.round(multipleOf * factor);
+    if (Number.isSafeInteger(scaledDivisor) && scaledDivisor > 0) {
+      scale = { factor, scaledDivisor };
+    }
+  }
+
+  decimalScaleCache.set(multipleOf, scale);
+  return scale;
+}
+
+/**
+ * Exact decimal-literal decision for ordinary money-style divisors. Scaling both operands by the
+ * same power of ten turns the divisor into an integer; floating-point rounding is tolerated only by
+ * the few ULPs expected from the multiplication. Returns `undefined` when the value is too large or
+ * the divisor has too many decimal places for this fast path.
+ */
+function isDecimalMultipleOf(json: number, multipleOf: number): boolean | undefined {
+  const scale = getDecimalScale(multipleOf);
+  if (scale === null) {
+    return undefined;
+  }
+
+  const scaledValue = json * scale.factor;
+  if (!Number.isFinite(scaledValue) || Math.abs(scaledValue) > Number.MAX_SAFE_INTEGER) {
+    return undefined;
+  }
+
+  const roundedValue = Math.round(scaledValue);
+  const representationError = Math.abs(scaledValue - roundedValue);
+  const roundingTolerance = Number.EPSILON * Math.max(1, Math.abs(roundedValue)) * 4;
+  if (representationError > roundingTolerance) {
+    return false;
+  }
+  if (!Number.isSafeInteger(roundedValue)) {
+    return undefined;
+  }
+
+  return roundedValue % scale.scaledDivisor === 0;
+}
+
 /** Pure decision behind `multipleOf`: whether the number `json` is a multiple of `multipleOf`. */
 export function isMultipleOf(json: number, multipleOf: number): boolean {
+  if (!(multipleOf > 0) || !Number.isFinite(json)) {
+    return false;
+  }
+
   // Beyond the safe integers the quotient can't be trusted: it has no bits left for
   // a fraction (1e20 / 3 is an integer), and it can overflow. The remainder of two
   // doubles is exact at any magnitude, but costs more than the division, so only
@@ -32,6 +101,10 @@ export function isMultipleOf(json: number, multipleOf: number): boolean {
     // magnitude that error exceeds the divisor, so neither the remainder nor the
     // quotient can tell. It keeps the outcome of the quotient check below, as before:
     // accepted, unless the quotient overflows.
+  }
+  const decimalMultiple = isDecimalMultipleOf(json, multipleOf);
+  if (decimalMultiple !== undefined) {
+    return decimalMultiple;
   }
 
   const result = json / multipleOf;

@@ -33,7 +33,7 @@ export default {
       valid: false,
       after(err: any) {
         err.forEach((e: any) => {
-          expect(e.path).toBe('#/this~1that/t~1h~1e~1 ~1o~1t~1h~1e~1r');
+          expect(e.path).toBe('#/this~1that/t~1h~1e~1 ~1o~1t~1h~1e~1r/man');
         });
       },
     },

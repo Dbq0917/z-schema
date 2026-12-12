@@ -141,7 +141,7 @@ describe('async format applicators', () => {
     );
 
     expect(result.valid).toBe(false);
-    expect(result.err?.details?.[0]?.path).toBe('#/customer');
+    expect(result.err?.details?.[0]?.path).toBe('#/customer/id');
   });
 
   it('keeps per-call filters when another validation runs before the condition settles', async () => {
@@ -462,7 +462,7 @@ describe('async hardening', () => {
     expect(errs).toHaveLength(1);
     expect(errs[0].code).toBe('OBJECT_UNEVALUATED_PROPERTIES');
     expect(errs[0].params).toEqual(['a']);
-    expect(errs[0].path).toBe('#/');
+    expect(errs[0].path).toBe('#/a');
     expect(errs[0].schemaPath).toEqual([]);
     expect(errs[0].keyword).toBe('unevaluatedProperties');
   });

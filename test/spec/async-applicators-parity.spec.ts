@@ -278,7 +278,7 @@ describe('async applicator coverage', () => {
     expect(summary.valid).toBe(false);
     expect(summary.details).toHaveLength(1);
     expect(summary.details[0]).toMatchObject({ code: 'PROPERTY_NAMES' });
-    expect(summary.details[0].path).toBe('#/');
+    expect(summary.details[0].path).toBe('#/bad');
   });
 
   describe('dependentSchemas / dependencies', () => {

@@ -44,9 +44,9 @@ const anyOfItems = { anyOf: [{ items: { type: 'integer' } }, { items: { type: 'b
 const itemsAnyOf = { items: { anyOf: [{ type: 'integer' }, { type: 'boolean' }] } };
 
 describe('maxErrors option', () => {
-  it('defaults to 1000', () => {
-    expect(ZSchema.getDefaultOptions().maxErrors).toBe(1000);
-    expect(ZSchema.create().options.maxErrors).toBe(1000);
+  it('defaults to 2048', () => {
+    expect(ZSchema.getDefaultOptions().maxErrors).toBe(2048);
+    expect(ZSchema.create().options.maxErrors).toBe(2048);
   });
 
   it.each([
@@ -58,11 +58,11 @@ describe('maxErrors option', () => {
     [-5, 1],
     [0.5, 1],
     [-Infinity, 1],
-    [Number.NaN, 1000],
-    ['10', 1000],
-    [null, 1000],
-    [undefined, 1000],
-    [true, 1000],
+    [Number.NaN, 2048],
+    ['10', 2048],
+    [null, 2048],
+    [undefined, 2048],
+    [true, 2048],
   ])('resolves %j to %j', (value, expected) => {
     expect(resolveMaxErrors(value)).toBe(expected);
   });
@@ -79,13 +79,22 @@ describe('maxErrors option', () => {
 });
 
 describe('maxErrors applied to data validation', () => {
-  it('reports the first 1000 of 1500 errors', () => {
-    const limited = run({}, itemsAreStrings, numbers(1500));
-    const unlimited = run({ maxErrors: Infinity }, itemsAreStrings, numbers(1500));
+  it('reports the first 2048 of 3000 errors', () => {
+    const limited = run({}, itemsAreStrings, numbers(3000));
+    const unlimited = run({ maxErrors: Infinity }, itemsAreStrings, numbers(3000));
     expect(limited.valid).toBe(false);
-    expect(limited.err?.details).toHaveLength(1000);
+    expect(limited.err?.details).toHaveLength(2048);
     expect(limited.err?.truncated).toBe(true);
-    expect(project(limited.err?.details)).toEqual(project(unlimited.err?.details).slice(0, 1000));
+    expect(project(limited.err?.details)).toEqual(project(unlimited.err?.details).slice(0, 2048));
+  });
+
+  it('reports every one of 1204 item errors with the default limit', () => {
+    const result = run({}, itemsAreStrings, numbers(1204));
+    expect(result.valid).toBe(false);
+    expect(result.err?.details).toHaveLength(1204);
+    expect(result.err?.truncated).toBeUndefined();
+    expect(result.err?.details?.[0]?.path).toBe('#/0');
+    expect(result.err?.details?.[1203]?.path).toBe('#/1203');
   });
 
   it('leaves truncated absent when everything fits', () => {
@@ -212,7 +221,7 @@ describe('maxErrors applied to data validation', () => {
   it('a custom format is not called with a value its type keyword rejects, at any limit', () => {
     const argumentTypes: string[] = [];
     const schema = { items: { type: 'string', format: 'f' } };
-    const data = [...numbers(1000).map(() => 1), null];
+    const data = [...numbers(2500).map(() => 1), null];
     const create = (options: Record<string, unknown>) =>
       ZSchema.create({
         safe: true,
@@ -229,11 +238,11 @@ describe('maxErrors applied to data validation', () => {
     const unlimited = create({ maxErrors: Infinity }).validate(data, schema);
     const limited = create({}).validate(data, schema);
     expect(unlimited.valid).toBe(false);
-    expect(unlimited.err?.details).toHaveLength(1001);
+    expect(unlimited.err?.details).toHaveLength(2501);
     expect(limited.valid).toBe(false);
-    expect(limited.err?.details).toHaveLength(1000);
+    expect(limited.err?.details).toHaveLength(2048);
     expect(limited.err?.truncated).toBe(true);
-    expect(project(limited.err?.details)).toEqual(project(unlimited.err?.details).slice(0, 1000));
+    expect(project(limited.err?.details)).toEqual(project(unlimited.err?.details).slice(0, 2048));
     expect(argumentTypes.filter((type) => type !== 'string')).toEqual([]);
   });
 
@@ -325,8 +334,8 @@ describe('maxErrors applied to data validation', () => {
 
   it('a changed option is picked up on a validator that has already validated', () => {
     const validator = ZSchema.create({ safe: true, breakOnFirstError: false });
-    const data = numbers(1500);
-    expect(validator.validate(data, itemsAreStrings).err?.details).toHaveLength(1000);
+    const data = numbers(3000);
+    expect(validator.validate(data, itemsAreStrings).err?.details).toHaveLength(2048);
 
     validator.options.maxErrors = 5;
     const limited = validator.validate(data, itemsAreStrings);
@@ -335,7 +344,7 @@ describe('maxErrors applied to data validation', () => {
 
     validator.options.maxErrors = Infinity;
     const unlimited = validator.validate(data, itemsAreStrings);
-    expect(unlimited.err?.details).toHaveLength(1500);
+    expect(unlimited.err?.details).toHaveLength(3000);
     expect(unlimited.err).not.toHaveProperty('truncated');
   });
 
@@ -346,7 +355,7 @@ describe('maxErrors applied to data validation', () => {
       Array.from({ length: 20_000 }, () => 'x')
     );
     expect(result.valid).toBe(false);
-    expect(countDetails(result.err?.details)).toBeLessThanOrEqual(1000);
+    expect(countDetails(result.err?.details)).toBeLessThanOrEqual(2048);
     expect(result.err?.truncated).toBe(true);
   });
 });

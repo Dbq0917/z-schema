@@ -6,7 +6,7 @@
 export const DEFAULT_MAX_RECURSION_DEPTH = 100;
 
 /** Default for {@link ZSchemaOptions.maxDataDepth}: how deeply the validated data may be nested. */
-export const DEFAULT_MAX_DATA_DEPTH = 500;
+export const DEFAULT_MAX_DATA_DEPTH = 700;
 
 /** The data-depth counter value that stands for "no limit" (`Infinity`); a small integer. */
 export const NO_DATA_DEPTH_LIMIT = 2 ** 30 - 1;
@@ -15,7 +15,7 @@ export const NO_DATA_DEPTH_LIMIT = 2 ** 30 - 1;
  * Default maximum number of error details one validation reports, counted through `inner`.
  * Used as the default for {@link ZSchemaOptions.maxErrors}.
  */
-export const DEFAULT_MAX_ERRORS = 1000;
+export const DEFAULT_MAX_ERRORS = 2048;
 
 /**
  * Maximum allowed value for {@link ZSchemaOptions.asyncTimeout} in milliseconds.
@@ -43,11 +43,11 @@ export const MAX_SCHEMA_REGEX_CACHE_SIZE = 1000;
  * Maximum number of compiled schema objects retained per validator instance by
  * the compiled-schema cache. The oldest entry is evicted once the limit is hit.
  */
-export const MAX_COMPILED_SCHEMA_CACHE_SIZE = 100;
+export const MAX_COMPILED_SCHEMA_CACHE_SIZE = 512;
 
 /**
  * Maximum total number of key characters (serialized schema length) retained by
  * the compiled-schema cache. Oldest entries are evicted until a new entry fits;
  * a single key longer than this budget is never cached.
  */
-export const MAX_COMPILED_SCHEMA_CACHE_KEY_LENGTH = 16_000_000;
+export const MAX_COMPILED_SCHEMA_CACHE_KEY_LENGTH = 32_000_000;

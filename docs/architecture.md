@@ -151,7 +151,7 @@ The user-facing rules are in [usage.md](usage.md#schema-ids-and-precedence).
 
 Schemas passed to `validate()` as objects are cloned, compiled and meta-validated on every call, which dominates the cost for small schemas. `CompiledSchemaCache` (`compiled-schema-cache.ts`) is a per-instance cache keyed by `JSON.stringify(schema)` that stores the compiled and validated clone, so structurally equal schema objects skip cloning, compilation and schema validation. A hit must give exactly the uncached result, so the cache follows these rules:
 
-- Bounded to 100 entries and 16M total key characters, FIFO eviction.
+- Bounded to 512 entries and 32M total key characters, FIFO eviction; the defaults retain a rotating working set of 300 large rule sets with headroom.
 - Only schemas that compiled and validated with no errors, in a call without `includeErrors`/`excludeErrors`, are stored.
 - No key (not cached) when the schema is circular or holds a value that does not round-trip through JSON: `undefined`, functions, symbols, bigint, non-finite numbers, or non-plain objects (Dates, RegExps, class instances).
 - Schemas with a `$ref`/`$recursiveRef`/`$dynamicRef` that stayed unresolved after compilation are not stored, since a target registered later would be missed.

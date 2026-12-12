@@ -500,7 +500,9 @@ export function unevaluatedPropertiesValidator(
       const subReport = Report.createSubReport(report);
       ctx._jsonValidate(subReport, unevalSchema, (json as Record<string, unknown>)[key]);
       if (subReport.errors.length > 0) {
+        report.path.push(key);
         report.addError('OBJECT_UNEVALUATED_PROPERTIES', [key], undefined, schema, 'unevaluatedProperties');
+        report.path.pop();
       } else if (subReport.asyncTasks.length > 0) {
         if (pendingReports === undefined || pendingKeys === undefined) {
           pendingReports = [];
@@ -519,7 +521,9 @@ export function unevaluatedPropertiesValidator(
       deferOrRunSync(ctx, report, reports, () => {
         for (let i = 0; i < reports.length; i++) {
           if (reports[i].errors.length > 0) {
+            report.path.push(keys[i]);
             report.addError('OBJECT_UNEVALUATED_PROPERTIES', [keys[i]], undefined, schema, 'unevaluatedProperties');
+            report.path.pop();
           }
         }
       });

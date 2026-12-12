@@ -54,6 +54,12 @@ describe('multipleOf', () => {
     it.each([
       [136.67, 0.01, true],
       [136.675, 0.01, false],
+      [12.345, 0.01, false],
+      [12.345, 0.001, true],
+      [12.345, 0.0001, true],
+      [1000.1234, 0.0001, true],
+      [999.9999, 0.0001, true],
+      [123_456.789, 0.0001, true],
       [0.3, 0.1, true],
       [0.35, 0.1, false],
       [4.5, 1.5, true],
@@ -64,6 +70,32 @@ describe('multipleOf', () => {
       [0.00751, 0.0001, false],
     ])('%d is a multiple of %d: %s', (value, multipleOf, expected) => {
       expect(isMultiple(value, multipleOf)).toBe(expected);
+    });
+
+    it('keeps refund and invoice decimal rules independent when alternated', () => {
+      const coexistenceValidator = ZSchema.create({ safe: true });
+      const refund = { type: 'number', multipleOf: 0.01 };
+      const invoice = { type: 'number', multipleOf: 0.0001 };
+      const cases: Array<[number, boolean, boolean]> = [
+        [12.345, false, true],
+        [12.34, true, true],
+        [1000.1234, false, true],
+        [1000.12, true, true],
+        [999.9999, false, true],
+        [123_456.789, false, true],
+        [123_456.78, true, true],
+      ];
+
+      for (let round = 0; round < 5; round++) {
+        for (const [value, refundValid, invoiceValid] of cases) {
+          expect(coexistenceValidator.validate(value, refund).valid, `refund ${value} round ${round}`).toBe(
+            refundValid
+          );
+          expect(coexistenceValidator.validate(value, invoice).valid, `invoice ${value} round ${round}`).toBe(
+            invoiceValid
+          );
+        }
+      }
     });
   });
 

@@ -386,7 +386,9 @@ export class ZSchemaBase {
     const report = new Report(this.options);
     // Mirrors _validate: with a customValidator the cache is bypassed, so nothing is primed.
     const cacheKey = typeof this.options.customValidator === 'function' ? undefined : pinnedKey;
-    this._compileAndValidate(report, this.scache.getSchema(report, snapshot), cacheKey, {});
+    // The snapshot is already a private clone owned by this compiled function; compile it directly
+    // instead of cloning it once more and keeping two compiled copies alive.
+    this._compileAndValidate(report, snapshot, cacheKey, {});
     if (!report.isValid()) {
       throw getValidateError({ message: report.commonErrorMessage!, details: report.errors });
     }

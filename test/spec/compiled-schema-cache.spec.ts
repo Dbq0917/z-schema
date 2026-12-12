@@ -1,5 +1,6 @@
 import { CompiledSchemaCache } from '../../src/compiled-schema-cache.ts';
 import { SchemaCache } from '../../src/schema-cache.ts';
+import { MAX_COMPILED_SCHEMA_CACHE_KEY_LENGTH, MAX_COMPILED_SCHEMA_CACHE_SIZE } from '../../src/utils/constants.ts';
 import { normalizeOptions } from '../../src/z-schema-options.ts';
 import { setSchemaReader } from '../../src/z-schema-reader.ts';
 import { ZSchema } from '../../src/z-schema.ts';
@@ -425,25 +426,30 @@ describe('compiled schema cache', () => {
 
     it('evicts oldest entries first (FIFO)', () => {
       const cache = new CompiledSchemaCache();
-      for (let i = 0; i < 101; i++) {
+      for (let i = 0; i < MAX_COMPILED_SCHEMA_CACHE_SIZE + 1; i++) {
         cache.set(`k${i}`, fake(i), options);
       }
       expect(cache.get('k0', options)).toBeUndefined();
       expect(cache.get('k1', options)).toBeDefined();
-      expect(cache.get('k100', options)).toBeDefined();
+      expect(cache.get(`k${MAX_COMPILED_SCHEMA_CACHE_SIZE}`, options)).toBeDefined();
     });
 
     it('does not cache a key longer than the budget and evicts to fit within it', () => {
       const cache = new CompiledSchemaCache();
-      cache.set('x'.repeat(16_000_001), fake(0), options);
-      expect(cache.get('x'.repeat(16_000_001), options)).toBeUndefined();
+      const tooLongKey = 'x'.repeat(MAX_COMPILED_SCHEMA_CACHE_KEY_LENGTH + 1);
+      cache.set(tooLongKey, fake(0), options);
+      expect(cache.get(tooLongKey, options)).toBeUndefined();
 
-      cache.set('a'.repeat(10_000_000), fake(1), options);
-      cache.set('b'.repeat(5_000_000), fake(2), options);
-      cache.set('c'.repeat(5_000_000), fake(3), options);
-      expect(cache.get('a'.repeat(10_000_000), options)).toBeUndefined();
-      expect(cache.get('b'.repeat(5_000_000), options)).toBeDefined();
-      expect(cache.get('c'.repeat(5_000_000), options)).toBeDefined();
+      const firstKey = 'a'.repeat(Math.floor(MAX_COMPILED_SCHEMA_CACHE_KEY_LENGTH * 0.625));
+      const remainingKeyLength = Math.floor(MAX_COMPILED_SCHEMA_CACHE_KEY_LENGTH * 0.25);
+      const secondKey = 'b'.repeat(remainingKeyLength);
+      const thirdKey = 'c'.repeat(remainingKeyLength);
+      cache.set(firstKey, fake(1), options);
+      cache.set(secondKey, fake(2), options);
+      cache.set(thirdKey, fake(3), options);
+      expect(cache.get(firstKey, options)).toBeUndefined();
+      expect(cache.get(secondKey, options)).toBeDefined();
+      expect(cache.get(thirdKey, options)).toBeDefined();
     });
 
     it('clear() drops everything', () => {

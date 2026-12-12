@@ -16,6 +16,19 @@ import {
 } from './fast-shared.js';
 import { deferOrRunSync, shouldSkipValidate, supportsDependentKeywords } from './shared.js';
 
+function addPropertyError(
+  report: Report,
+  code: Parameters<Report['addError']>[0],
+  params: Parameters<Report['addError']>[1],
+  schema: JsonSchemaInternal,
+  keyword: Parameters<Report['addError']>[4],
+  property: string
+): void {
+  report.path.push(property);
+  report.addError(code, params, undefined, schema, keyword);
+  report.path.pop();
+}
+
 // ---------------------------------------------------------------------------
 // maxProperties
 // ---------------------------------------------------------------------------
@@ -80,7 +93,14 @@ export function requiredValidator(ctx: ZSchemaBase, report: Report, schema: Json
   for (let i = 0; i < idx; i++) {
     const requiredPropertyName = schema.required![i];
     if (!Object.hasOwn(json, requiredPropertyName)) {
-      report.addError('OBJECT_MISSING_REQUIRED_PROPERTY', [requiredPropertyName], undefined, schema, 'required');
+      addPropertyError(
+        report,
+        'OBJECT_MISSING_REQUIRED_PROPERTY',
+        [requiredPropertyName],
+        schema,
+        'required',
+        requiredPropertyName
+      );
     }
   }
 }
@@ -166,7 +186,7 @@ export function propertiesValidator(ctx: ZSchemaBase, report: Report, schema: Js
         }
       }
       for (const extra of s) {
-        report.addError('OBJECT_ADDITIONAL_PROPERTIES', [extra], undefined, schema, 'properties');
+        addPropertyError(report, 'OBJECT_ADDITIONAL_PROPERTIES', [extra], schema, 'properties', extra);
       }
     }
   }
@@ -196,12 +216,13 @@ export function dependenciesValidator(ctx: ZSchemaBase, report: Report, schema: 
         // if dependency is an array, object needs to have all properties in this array
         for (const requiredPropertyName of dependencyDefinition) {
           if (!Object.hasOwn(json, requiredPropertyName)) {
-            report.addError(
+            addPropertyError(
+              report,
               'OBJECT_DEPENDENCY_KEY',
               [requiredPropertyName, dependencyName],
-              undefined,
               schema,
-              'dependencies'
+              'dependencies',
+              requiredPropertyName
             );
           }
         }
@@ -269,12 +290,13 @@ export function dependentRequiredValidator(
 
     for (const requiredPropertyName of requiredProperties) {
       if (!Object.hasOwn(json, requiredPropertyName)) {
-        report.addError(
+        addPropertyError(
+          report,
           'OBJECT_DEPENDENCY_KEY',
           [requiredPropertyName, dependencyName],
-          undefined,
           schema,
-          'dependentRequired'
+          'dependentRequired',
+          requiredPropertyName
         );
       }
     }
@@ -310,7 +332,9 @@ export function propertyNamesValidator(ctx: ZSchemaBase, report: Report, schema:
   const addPropertyNameErrors = () => {
     for (let idx = 0; idx < keys.length; idx++) {
       if (subReports[idx].errors.length > 0) {
+        report.path.push(keys[idx]);
         report.addError('PROPERTY_NAMES', [keys[idx]], subReports[idx], schema);
+        report.path.pop();
       }
     }
   };

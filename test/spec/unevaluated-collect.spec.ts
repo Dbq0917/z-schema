@@ -97,7 +97,7 @@ describe('unevaluatedProperties with properties/patternProperties/additionalProp
       unevaluatedProperties: false,
     };
     expect(detailsOf(schema, { foo: 1, p_x: 2, bar: 3 })).toEqual([
-      ['OBJECT_ADDITIONAL_PROPERTIES', ['bar'], '#/'],
+      ['OBJECT_ADDITIONAL_PROPERTIES', ['bar'], '#/bar'],
       ['INVALID_TYPE', ['string', 'integer'], '#/p_x'],
     ]);
   });
@@ -183,9 +183,9 @@ describe('unevaluatedProperties as a schema', () => {
 
   it('reports one error per failing key in Object.keys order', () => {
     expect(detailsOf(schema, { z: 1, ok: 0, a: 2, m: 'fine', b: 3 })).toEqual([
-      ['OBJECT_UNEVALUATED_PROPERTIES', ['z'], '#/'],
-      ['OBJECT_UNEVALUATED_PROPERTIES', ['a'], '#/'],
-      ['OBJECT_UNEVALUATED_PROPERTIES', ['b'], '#/'],
+      ['OBJECT_UNEVALUATED_PROPERTIES', ['z'], '#/z'],
+      ['OBJECT_UNEVALUATED_PROPERTIES', ['a'], '#/a'],
+      ['OBJECT_UNEVALUATED_PROPERTIES', ['b'], '#/b'],
     ]);
   });
 

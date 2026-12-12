@@ -475,3 +475,74 @@ describe('recurseObject equivalence', () => {
     expect(result.err?.message).toBe('REPLACED_BY_HOOK');
   });
 });
+
+const nestChain = (levels: number, leafSchema: JsonSchema, leafData: unknown) => {
+  let chainSchema: JsonSchema = leafSchema;
+  let data: unknown = leafData;
+  const path: string[] = [];
+  for (let i = 0; i < levels; i++) {
+    chainSchema = { type: 'object', properties: { nest: chainSchema } };
+    data = { nest: data };
+    path.push('nest');
+  }
+  return { schema: chainSchema, data, path };
+};
+
+describe('deep instance paths name the failing field', () => {
+  it('points a missing required property through six nested cards to the field', () => {
+    const chain = nestChain(6, { type: 'object', properties: { field: { type: 'number' } }, required: ['field'] }, {});
+    const arrayValidator = ZSchema.create({ safe: true, reportPathAsArray: true });
+    const arrayResult = arrayValidator.validate(chain.data, chain.schema);
+    expect(arrayResult.err?.details?.[0]).toMatchObject({
+      code: 'OBJECT_MISSING_REQUIRED_PROPERTY',
+      params: ['field'],
+      path: [...chain.path, 'field'],
+    });
+
+    const stringValidator = ZSchema.create({ safe: true });
+    const stringResult = stringValidator.validate(chain.data, chain.schema);
+    expect(stringResult.err?.details?.[0]?.path).toBe(`#/${[...chain.path, 'field'].join('/')}`);
+  });
+
+  it('points an additional property through six nested cards to that property', () => {
+    const chain = nestChain(6, { type: 'object', additionalProperties: false }, { bad: 1 });
+    const validator = ZSchema.create({ safe: true, reportPathAsArray: true });
+    const result = validator.validate(chain.data, chain.schema);
+    expect(result.err?.details?.[0]).toMatchObject({
+      code: 'OBJECT_ADDITIONAL_PROPERTIES',
+      params: ['bad'],
+      path: [...chain.path, 'bad'],
+    });
+  });
+
+  it('names the deepest layer for a 600-level recursive message', () => {
+    const depth = 600;
+    const recursiveSchema: JsonSchema = {
+      $defs: {
+        node: {
+          type: 'object',
+          properties: { c: { $ref: '#/$defs/node' } },
+        },
+      },
+      $ref: '#/$defs/node',
+    };
+    let data: unknown = 'not-an-object';
+    for (let i = 0; i < depth; i++) {
+      data = { c: data };
+    }
+
+    const validator = ZSchema.create({ safe: true, reportPathAsArray: true });
+    const result = validator.validate(data, recursiveSchema);
+    const detail = result.err?.details?.[0];
+    expect(result.valid).toBe(false);
+    expect(detail?.code).toBe('INVALID_TYPE');
+    const path = detail?.path;
+    expect(Array.isArray(path)).toBe(true);
+    if (!Array.isArray(path)) {
+      throw new TypeError('expected reportPathAsArray path');
+    }
+    expect(path).toHaveLength(depth);
+    expect(path.every((segment) => segment === 'c')).toBe(true);
+    expect(path[depth - 1]).toBe('c');
+  });
+});

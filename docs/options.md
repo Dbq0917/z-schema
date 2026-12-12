@@ -526,7 +526,9 @@ At the limit the validation ends with a `ValidateError` whose `details` has one 
 
 The limit counts data levels, not stack frames. The number of stack frames per level depends on the schema: schemas with many nested applicators or `$ref` hops per level use more, and may need a lower value to stay inside the engine's call stack. Validation descends only as far as it needs to decide the result, so which data is measured can differ between the first call on a schema and later cached calls; see [compile()](features.md).
 
-Default: `500`
+The default of `700` leaves headroom for 600-level nested payloads while remaining below the stack budget used by common recursive `$ref` shapes.
+
+Default: `700`
 
 ```javascript
 const validator = ZSchema.create({
@@ -599,7 +601,7 @@ The result's validity never depends on this option. The reported details are the
 
 `Infinity` turns the limit off. Values below `1` become `1`, fractions are rounded down, and non-numbers fall back to the default. The limit applies to data validation; schema validation (`validateSchema`, `compile`) reports all schema errors. It is independent of `breakOnFirstError`, and `includeErrors` / `excludeErrors` filter before details are counted.
 
-Default: `1000`
+Default: `2048`
 
 ```javascript
 const validator = ZSchema.create({

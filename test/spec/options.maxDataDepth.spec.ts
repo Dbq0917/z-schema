@@ -99,9 +99,9 @@ const deepItem = (n: number): unknown => {
 };
 
 describe('maxDataDepth option', () => {
-  it('defaults to 500', () => {
-    expect(ZSchema.getDefaultOptions().maxDataDepth).toBe(500);
-    expect(ZSchema.create().options.maxDataDepth).toBe(500);
+  it('defaults to 700', () => {
+    expect(ZSchema.getDefaultOptions().maxDataDepth).toBe(700);
+    expect(ZSchema.create().options.maxDataDepth).toBe(700);
   });
 
   for (const { name, schema, build } of shapes) {
@@ -111,9 +111,9 @@ describe('maxDataDepth option', () => {
         expectExceeded(run({ maxDataDepth: 5 }, schema, build(6)), 5);
       });
 
-      it('applies the default limit of 500', () => {
-        expect(run({}, schema, build(500)).valid).toBe(true);
-        expectExceeded(run({}, schema, build(501)), 500);
+      it('applies the default limit of 700', () => {
+        expect(run({}, schema, build(700)).valid).toBe(true);
+        expectExceeded(run({}, schema, build(701)), 700);
       });
 
       // An item validated by contains or unevaluated* adds no path segment, so there the length is not the depth.
@@ -179,8 +179,8 @@ describe('maxDataDepth option', () => {
       const [{ schema }] = shapes;
       for (const value of [Number.NaN, 'deep', undefined]) {
         const options = { maxDataDepth: value as unknown as number };
-        expect(run(options, schema, arrays(500, 1)).valid).toBe(true);
-        expectExceeded(run(options, schema, arrays(501, 1)), 500);
+        expect(run(options, schema, arrays(700, 1)).valid).toBe(true);
+        expectExceeded(run(options, schema, arrays(701, 1)), 700);
       }
     });
 
@@ -189,7 +189,7 @@ describe('maxDataDepth option', () => {
       expect(resolveMaxDataDepth(2 ** 40)).toBe(2 ** 30 - 1);
       expect(resolveMaxDataDepth(-5)).toBe(0);
       expect(resolveMaxDataDepth(3.9)).toBe(3);
-      expect(resolveMaxDataDepth(undefined)).toBe(500);
+      expect(resolveMaxDataDepth(undefined)).toBe(700);
     });
   });
 
@@ -288,7 +288,7 @@ describe('maxDataDepth option', () => {
     const picked = [shapes[0], shapes[1], shapes[4], shapes[5]];
     for (const { name, schema, build } of picked) {
       it(`ends with the defined error for 10000 levels (${name})`, () => {
-        expectExceeded(run({}, schema, build(10_000)), 500);
+        expectExceeded(run({}, schema, build(10_000)), 700);
       });
     }
   });
